@@ -1,0 +1,4 @@
+{"date": "2024-02-01", "input_tokens": 1500, "output_tokens": 2300, "cost": 0.0025}
+{"date": "2024-02-02", "input_tokens": 2100, "output_tokens": 3100, "cost": 0.0035}
+{"date": "2024-02-03", "input_tokens": 1800, "output_tokens": 2700, "cost": 0.0030}
+{"date": "2024-02-04", "input_tokens": 2400, "output_tokens": 3500, "cost": 0.0045}

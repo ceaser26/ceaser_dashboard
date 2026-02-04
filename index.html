@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usage Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center" x-data="dashboard()">
+    <div id="login" x-show="!authenticated" class="w-full max-w-md p-8 space-y-8 bg-white rounded-xl shadow-lg">
+        <h2 class="text-2xl font-bold text-center">Enter Password</h2>
+        <input type="password" x-model="password" @keyup.enter="authenticate" 
+            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <button @click="authenticate" 
+            class="w-full px-4 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+            Login
+        </button>
+    </div>
+
+    <div id="dashboard" x-show="authenticated" class="container mx-auto p-6">
+        <h1 class="text-3xl font-bold mb-6">Usage Dashboard</h1>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-4 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Total Tokens</h2>
+                <canvas id="tokensChart"></canvas>
+            </div>
+            <div class="bg-white p-4 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Total Cost</h2>
+                <canvas id="costChart"></canvas>
+            </div>
+        </div>
+        <div class="mt-6 bg-white p-4 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Daily Usage</h2>
+            <table class="w-full text-left" id="usageTable">
+                <thead>
+                    <tr class="border-b">
+                        <th class="py-2">Date</th>
+                        <th class="py-2">Input Tokens</th>
+                        <th class="py-2">Output Tokens</th>
+                        <th class="py-2">Cost</th>
+                    </tr>
+                </thead>
+                <tbody id="usageTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function dashboard() {
+            const SALT = 'ceaser_dashboard_salt';
+            const STORED_HASH = 'your_hashed_password_here'; // Replace with actual hash
+
+            return {
+                authenticated: false,
+                password: '',
+                authenticate() {
+                    const hashedInput = CryptoJS.SHA256(this.password + SALT).toString();
+                    this.authenticated = (hashedInput === STORED_HASH);
+                    if (!this.authenticated) {
+                        alert('Incorrect password');
+                    } else {
+                        this.loadData();
+                    }
+                },
+                async loadData() {
+                    try {
+                        const response = await fetch('usage.jsonl');
+                        const text = await response.text();
+                        const lines = text.trim().split('\n');
+                        
+                        const usageData = lines.map(line => JSON.parse(line));
+                        
+                        // Prepare data for charts and table
+                        const dates = usageData.map(entry => entry.date);
+                        const inputTokens = usageData.map(entry => entry.input_tokens);
+                        const outputTokens = usageData.map(entry => entry.output_tokens);
+                        const costs = usageData.map(entry => entry.cost);
+
+                        // Tokens Chart
+                        new Chart(document.getElementById('tokensChart'), {
+                            type: 'bar',
+                            data: {
+                                labels: dates,
+                                datasets: [
+                                    {
+                                        label: 'Input Tokens',
+                                        data: inputTokens,
+                                        backgroundColor: 'rgba(75, 192, 192, 0.6)'
+                                    },
+                                    {
+                                        label: 'Output Tokens',
+                                        data: outputTokens,
+                                        backgroundColor: 'rgba(255, 99, 132, 0.6)'
+                                    }
+                                ]
+                            },
+                            options: { responsive: true }
+                        });
+
+                        // Cost Chart
+                        new Chart(document.getElementById('costChart'), {
+                            type: 'line',
+                            data: {
+                                labels: dates,
+                                datasets: [{
+                                    label: 'Daily Cost',
+                                    data: costs,
+                                    borderColor: 'rgba(54, 162, 235, 1)',
+                                    backgroundColor: 'rgba(54, 162, 235, 0.2)'
+                                }]
+                            },
+                            options: { responsive: true }
+                        });
+
+                        // Populate Table
+                        const tableBody = document.getElementById('usageTableBody');
+                        usageData.forEach(entry => {
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td class="py-2">${entry.date}</td>
+                                <td class="py-2">${entry.input_tokens}</td>
+                                <td class="py-2">${entry.output_tokens}</td>
+                                <td class="py-2">$${entry.cost.toFixed(4)}</td>
+                            `;
+                            tableBody.appendChild(row);
+                        });
+                    } catch (error) {
+                        console.error('Error loading data:', error);
+                    }
+                }
+            };
+        }
+    </script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>
